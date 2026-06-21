@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>영역 진단 · AI 자가진단</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<div class="top-bar">
+  <div class="top-bar-inner">
+    <span class="top-bar-logo" id="top-label">영역 1 / 6</span>
+    <button class="btn-ghost" onclick="Nav.toIndex()">처음으로</button>
+  </div>
+</div>
+
+<div class="page">
+
+  <div class="stepper-wrap">
+    <div class="stepper" id="stepper"></div>
+    <div class="stepper-label" id="stepper-label"></div>
+  </div>
+
+  <div class="section-hero">
+    <div class="section-hero-inner">
+      <div class="section-icon" id="sec-icon"></div>
+      <div class="section-hero-text">
+        <h2 id="sec-title"></h2>
+        <p  id="sec-subtitle"></p>
+      </div>
+    </div>
+  </div>
+
+  <div class="questions-wrap" id="questions-wrap"></div>
+
+</div>
+
+<div class="bottom-nav">
+  <div class="bottom-nav-inner">
+    <div class="answer-pips" id="answer-pips"></div>
+    <div class="nav-row">
+      <button class="btn-prev" id="btn-prev" onclick="goPrev()">← 이전</button>
+      <button class="btn-next" id="btn-next" onclick="goNext()" disabled>
+        <span id="btn-next-label">다음 영역 →</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<script src="assets/app.js"></script>
+<script>
+const CAPTIONS = ['전혀\n그렇지\n않다', '그렇지\n않다', '보통이다', '그렇다', '매우\n그렇다'];
+let currentId, sec, answers;
+
+function init() {
+  currentId = getSectionParam();
+  sec       = SECTIONS[currentId - 1];
+  answers   = Object.assign({}, Storage.getSectionAnswers(currentId));
+
+  document.getElementById('top-label').textContent = `영역 ${currentId} / 6`;
+  document.title = `영역 ${currentId}: ${sec.title} · AI 자가진단`;
+
+  // Stepper
+  const st = document.getElementById('stepper');
+  st.innerHTML = '';
+  for (let i = 1; i <= 6; i++) {
+    const cls = i < currentId ? 'done' : i === currentId ? 'active' : '';
+    st.innerHTML += `<div class="step-item">
+      <div class="step-dot ${cls}"><span>${i}</span></div>
+      <div class="step-line ${i < currentId ? 'done' : ''}"></div>
+    </div>`;
+  }
+  document.getElementById('stepper-label').textContent = `영역 ${currentId} — ${sec.title}`;
+
+  // Hero
+  document.getElementById('sec-icon').innerHTML = ICONS[currentId];
+  document.getElementById('sec-title').textContent = sec.title;
+  document.getElementById('sec-subtitle').textContent = sec.subtitle;
+
+  // Questions
+  const wrap = document.getElementById('questions-wrap');
+  wrap.innerHTML = '';
+  sec.questions.forEach((qText, qi) => {
+    const qNum    = qi + 1;
+    const globalQ = (currentId - 1) * 5 + qNum;
+    const radios  = [1,2,3,4,5].map((v, vi) => `
+      <div class="scale-item">
+        <input type="radio" name="q${qNum}" id="q${qNum}v${v}" value="${v}"
+          ${answers[qNum] === v ? 'checked' : ''}
+          onchange="onSelect(${qNum},${v})">
+        <label for="q${qNum}v${v}">
+          <div class="scale-btn">${v}</div>
+          <div class="scale-caption">${CAPTIONS[vi].replace(/\n/g,'<br>')}</div>
+        </label>
+      </div>`).join('');
+
+    wrap.innerHTML += `
+      <div class="q-card${answers[qNum] ? ' answered' : ''}" id="qc${qNum}">
+        <div class="q-header">
+          <span class="q-num">Q${globalQ}</span>
+          <span class="q-text">${qText}</span>
+        </div>
+        <div class="scale-group">${radios}</div>
+      </div>`;
+  });
+
+  document.getElementById('btn-prev').textContent = currentId === 1 ? '← 처음' : '← 이전';
+  document.getElementById('btn-next-label').textContent =
+    currentId === 6 ? '결과 보기 →' : '다음 영역 →';
+  updateUI();
+}
+
+function onSelect(qNum, value) {
+  answers[qNum] = value;
+  document.getElementById('qc' + qNum)?.classList.add('answered');
+  updateUI();
+}
+
+function updateUI() {
+  const filled = [1,2,3,4,5].filter(q => answers[q]);
+  document.getElementById('answer-pips').innerHTML =
+    [1,2,3,4,5].map(i => `<div class="pip${answers[i] ? ' filled' : ''}"></div>`).join('');
+  document.getElementById('btn-next').disabled = (filled.length < 5);
+}
+
+function goPrev() {
+  Storage.saveSection(currentId, answers);
+  currentId === 1 ? Nav.toIndex() : Nav.toSection(currentId - 1);
+}
+
+function goNext() {
+  if ([1,2,3,4,5].filter(q => answers[q]).length < 5) return;
+  Storage.saveSection(currentId, answers);
+  currentId === 6 ? Nav.toResult() : Nav.toSection(currentId + 1);
+}
+
+init();
+</script>
+</body>
+</html>

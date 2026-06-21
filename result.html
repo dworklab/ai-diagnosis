@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>진단 결과 · AI 자가진단</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<div class="top-bar">
+  <div class="top-bar-inner">
+    <span class="top-bar-logo">진단 결과</span>
+    <button class="btn-ghost" onclick="Nav.toIndex()">처음으로</button>
+  </div>
+</div>
+
+<div class="page result-page-wrap">
+
+  <div class="result-hero-wrap">
+    <div class="result-hero-card" id="result-hero">
+      <div class="result-score-num" id="r-score">—</div>
+      <div class="result-level-badge" id="r-level"></div>
+      <p class="result-desc" id="r-desc"></p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">영역별 점수</div>
+    <div id="area-bars"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">맞춤 학습 추천 <span class="card-subtitle">— 낮은 영역 기준</span></div>
+    <div id="rec-list"></div>
+  </div>
+
+  <div class="retry-wrap">
+    <button class="btn-retry" onclick="retry()">↺ 다시 진단하기</button>
+  </div>
+
+</div>
+
+<script src="assets/app.js"></script>
+<script>
+function render() {
+  const scores = calcAllScores();
+  const total  = scores.reduce((s, x) => s + x.score, 0);
+  const level  = getLevelInfo(total);
+
+  document.getElementById('r-score').innerHTML =
+    `${total}<span class="result-score-denom"> / 150</span>`;
+  document.getElementById('r-level').textContent = level.label;
+  document.getElementById('r-desc').textContent  = level.desc;
+
+  // Bars
+  const barsEl = document.getElementById('area-bars');
+  scores.forEach(sec => {
+    const pct = Math.round(sec.score / 25 * 100);
+    const row = document.createElement('div');
+    row.className = 'bar-row';
+    row.innerHTML = `
+      <div>
+        <div class="bar-label-row">
+          <span class="bar-icon">${ICONS[sec.id]}</span>
+          <span class="bar-label">${sec.title}</span>
+        </div>
+        <div class="bar-track">
+          <div class="bar-fill" data-pct="${pct}"></div>
+        </div>
+      </div>
+      <div class="bar-score">${sec.score}<span style="font-size:11px;font-weight:400;color:var(--c-subtle)"> /25</span></div>`;
+    barsEl.appendChild(row);
+  });
+
+  requestAnimationFrame(() => setTimeout(() => {
+    document.querySelectorAll('.bar-fill').forEach(el => { el.style.width = el.dataset.pct + '%'; });
+  }, 80));
+
+  // Recommendations — 하위 2개
+  const sorted = [...scores].sort((a, b) => a.score - b.score);
+  const recEl  = document.getElementById('rec-list');
+  sorted.slice(0, 2).forEach(sec => {
+    const r = RECOMMENDATIONS[sec.id];
+    const item = document.createElement('div');
+    item.className = 'rec-item';
+    item.innerHTML = `
+      <div class="rec-icon-box">${ICONS[sec.id]}</div>
+      <div>
+        <div class="rec-area">영역 0${sec.id} · ${sec.score}점 / 25점</div>
+        <div class="rec-title">${r.title}</div>
+        <div class="rec-detail">${r.detail}</div>
+      </div>`;
+    recEl.appendChild(item);
+  });
+}
+
+function retry() { Storage.clear(); Nav.toIndex(); }
+
+render();
+</script>
+</body>
+</html>

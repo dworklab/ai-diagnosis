@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 업무 활용 수준 자가진단</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<div class="top-bar">
+  <div class="top-bar-inner">
+    <span class="top-bar-logo">AI 자가진단</span>
+  </div>
+</div>
+
+<div class="page">
+  <div class="index-wrap">
+
+    <div class="index-hero">
+      <h1>AI 업무 활용<br>수준 자가진단</h1>
+      <p class="subtitle">내가 AI를 얼마나 효과적으로 활용하고 있는지,<br>6개 영역 30문항으로 진단합니다.</p>
+
+      <div class="instr-list">
+        <div class="instr-item">
+          <span class="instr-num">1</span>
+          <span class="instr-text">각 문항을 읽고 본인의 평소 업무 방식과 가장 가까운 정도를 선택해 주세요.</span>
+        </div>
+        <div class="instr-item">
+          <span class="instr-num">2</span>
+          <span class="instr-text">결과를 보려면 6개 영역 30개 질문에 모두 답해야 합니다.</span>
+        </div>
+        <div class="instr-item">
+          <span class="instr-num">3</span>
+          <span class="instr-text">정답은 없습니다. 직관적으로, 빠르게 답하시면 더 정확합니다.</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-overview">
+      <div class="overview-label">진단 영역</div>
+      <div class="overview-grid" id="overview-grid"></div>
+    </div>
+
+    <div class="cta-wrap">
+      <button class="btn-start" onclick="startDiagnosis()">
+        진단 시작하기 <span class="btn-arrow">→</span>
+      </button>
+      <p class="cta-hint">소요 시간 약 5~10분 · 결과는 즉시 확인 가능</p>
+    </div>
+
+  </div>
+</div>
+
+<script src="assets/app.js"></script>
+<script>
+  const grid = document.getElementById('overview-grid');
+  SECTIONS.forEach(sec => {
+    const item = document.createElement('div');
+    item.className = 'overview-item';
+    item.innerHTML = `
+      <div class="overview-icon">${ICONS[sec.id]}</div>
+      <div class="overview-text">
+        <div class="overview-num">영역 0${sec.id}</div>
+        <div class="overview-name">${sec.title}</div>
+      </div>`;
+    grid.appendChild(item);
+  });
+
+  function startDiagnosis() {
+    Storage.clear();
+    Nav.toSection(1);
+  }
+</script>
+</body>
+</html>
